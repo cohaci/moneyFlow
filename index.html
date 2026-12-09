@@ -15,6 +15,9 @@
   .ask b { font-size: 18px; font-weight: 600; }
   .ask p { margin: 8px 0 12px; color: #5c5447; font-size: 13px; }
   .ask input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: inherit; background: #fbf8f1; border: 1px solid #e3dac6; border-radius: 8px; }
+  .ask .note { min-height: 20px; margin: 8px 0 0; color: #a8382c; font-size: 13px; }
+  .toast { position: fixed; left: 12px; right: 12px; bottom: 16px; max-width: 420px; margin: 0 auto; padding: 12px 16px; font: 400 13px/1.5 'Malgun Gothic', system-ui, sans-serif; color: #fbf8f1; background: #2b2620; border-radius: 8px; }
+  html { scrollbar-width: thin; scrollbar-color: #d8cfba transparent; }
   .ask button { width: 100%; min-height: 48px; margin-top: 12px; font: inherit; font-weight: 500; color: #fbf8f1; background: #2b2620; border: 0; border-radius: 8px; }
 </style>
 </head>
@@ -49,18 +52,38 @@
     f.src = u; f.title = 'MoneyFlow'; f.allow = 'clipboard-read; clipboard-write';
     document.body.appendChild(f);
   }
+  /* 앱이 보낸 제목 줄 색을 받아 적용하고 기억한다. 이 앱의 iframe 에서 온 메시지만, 6자리 색 코드만 받는다 */
+  var BAR = 'moneyflow:bar', HEX = /^#[0-9a-f]{6}$/i;
+  function bar(c) {
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = c;
+    document.documentElement.style.background = c;
+  }
+  try { var saved = localStorage.getItem(BAR); if (HEX.test(saved || '')) bar(saved); } catch (e) {}
+  window.addEventListener('message', function (e) {
+    var f = document.querySelector('iframe');
+    if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== 'moneyflow:bar' || !HEX.test(e.data.color || '')) return;
+    bar(e.data.color);
+    try { localStorage.setItem(BAR, e.data.color); } catch (x) {}
+  });
+  /* 알림은 기본 alert 대신 화면 아래에 잠깐 띄우는 안내 글 */
+  function toast(text) {
+    var t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 8000);
+  }
   var url = rd();
   if (url && OK.test(url)) { show(url); return; }
   var d = document.createElement('div'); d.className = 'ask';
-  d.innerHTML = '<b>앱 주소를 한 번만 입력하세요</b><p>구글 웹 앱의 /exec 로 끝나는 주소입니다. 이 기기의 브라우저에만 저장됩니다.</p><input id="u" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"><button id="b" type="button">저장하고 열기</button>';
+  d.innerHTML = '<b>앱 주소를 한 번만 입력하세요</b><p>구글 웹 앱의 /exec 로 끝나는 주소입니다. 이 기기의 브라우저에만 저장됩니다.</p><input id="u" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"><div class="note" id="note" role="alert"></div><button id="b" type="button">저장하고 열기</button>';
   document.body.appendChild(d);
   document.getElementById('b').onclick = function () {
     var v = document.getElementById('u').value.trim();
-    if (!OK.test(v)) { alert('주소 형식이 맞지 않습니다. /exec 로 끝나는 전체 주소를 넣어 주세요.'); return; }
+    if (!OK.test(v)) { document.getElementById('note').textContent = '주소 형식이 맞지 않습니다. /exec 로 끝나는 전체 주소를 넣어 주세요.'; return; }
     var ok = wr(v);
     d.remove();
     show(v);
-    if (!ok) alert('이 브라우저는 주소를 저장하지 못합니다(카카오톡 안, 시크릿 창, 저장 차단 등). 이번에는 열리지만 다음에 또 물어봅니다. 크롬에서 직접 열어 보세요.');
+    if (!ok) toast('이 브라우저는 주소를 저장하지 못합니다(카카오톡 안, 시크릿 창, 저장 차단 등). 이번에는 열리지만 다음에 또 물어봅니다. 크롬에서 직접 열어 보세요.');
   };
 })();
 </script>
