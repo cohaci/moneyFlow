@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>MoneyFlow</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#f3eee3">
+<style>
+  html, body { margin: 0; height: 100%; background: #f3eee3; color: #2b2620; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  .ask { max-width: 420px; margin: 20vh auto 0; padding: 0 20px; font: 400 15px/1.6 'Malgun Gothic', system-ui, sans-serif; }
+  .ask b { font-size: 18px; font-weight: 600; }
+  .ask p { margin: 8px 0 12px; color: #5c5447; font-size: 13px; }
+  .ask input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: inherit; background: #fbf8f1; border: 1px solid #e3dac6; border-radius: 8px; }
+  .ask button { width: 100%; min-height: 48px; margin-top: 12px; font: inherit; font-weight: 500; color: #fbf8f1; background: #2b2620; border: 0; border-radius: 8px; }
+</style>
+</head>
+<body>
+<script>
+/* 이 페이지는 껍데기다. 앱 주소(/exec)는 코드에 없고 이 기기의 브라우저에만 저장한다. */
+(function () {
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); } catch (e) {}
+  var KEY = 'moneyflow:exec', COOKIE = 'mfexec';
+  function rd() {
+    var v = '';
+    try { v = localStorage.getItem(KEY) || ''; } catch (e) {}
+    if (!v) { var m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE + '=([^;]*)')); if (m) { try { v = decodeURIComponent(m[1]); } catch (e) {} } }
+    return v;
+  }
+  function wr(v) {
+    try { localStorage.setItem(KEY, v); } catch (e) {}
+    try { document.cookie = COOKIE + '=' + encodeURIComponent(v) + '; max-age=31536000; path=/; SameSite=Lax; Secure'; } catch (e) {}
+    return rd() === v;
+  }
+  function clr() {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    try { document.cookie = COOKIE + '=; max-age=0; path=/'; } catch (e) {}
+  }
+  var OK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+  if (/[?&]reset/.test(location.search)) clr();
+  /* 기본은 iframe 으로 감싼다: 주소창이 이 페이지로 남고, 삽입하면 Apps Script 안내 배너가 안 보인다. ?m=2 는 앱 주소로 바로 이동 */
+  var direct = /[?&]m=2/.test(location.search);
+  function show(u) {
+    if (direct) { location.replace(u); return; }
+    var f = document.createElement('iframe');
+    f.src = u; f.title = 'MoneyFlow'; f.allow = 'clipboard-read; clipboard-write';
+    document.body.appendChild(f);
+  }
+  var url = rd();
+  if (url && OK.test(url)) { show(url); return; }
+  var d = document.createElement('div'); d.className = 'ask';
+  d.innerHTML = '<b>앱 주소를 한 번만 입력하세요</b><p>구글 웹 앱의 /exec 로 끝나는 주소입니다. 이 기기의 브라우저에만 저장됩니다.</p><input id="u" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"><button id="b" type="button">저장하고 열기</button>';
+  document.body.appendChild(d);
+  document.getElementById('b').onclick = function () {
+    var v = document.getElementById('u').value.trim();
+    if (!OK.test(v)) { alert('주소 형식이 맞지 않습니다. /exec 로 끝나는 전체 주소를 넣어 주세요.'); return; }
+    var ok = wr(v);
+    d.remove();
+    show(v);
+    if (!ok) alert('이 브라우저는 주소를 저장하지 못합니다(카카오톡 안, 시크릿 창, 저장 차단 등). 이번에는 열리지만 다음에 또 물어봅니다. 크롬에서 직접 열어 보세요.');
+  };
+})();
+</script>
+</body>
+</html>
