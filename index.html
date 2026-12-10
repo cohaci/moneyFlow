@@ -55,10 +55,24 @@
   var direct = /[?&]m=2/.test(location.search);
   function show(u) {
     if (direct) { location.replace(u); return; }
+    var f = frame(u);
+    /* PC 크롬·웨일에서 첫 요청이 'Stalled' 로 영영 안 끝날 때가 있다. 새로 불러오면 열리므로 두 번까지 알아서 다시 불러온다 */
+    var tries = 0, gap = window.MF_RETRY || 3000;
+    (function retry() {
+      setTimeout(function () {
+        if (ready || tries >= 2) return;
+        tries++;
+        var n = frame(u); f.remove(); f = n;
+        retry();
+      }, gap);
+    })();
+    setTimeout(function () { if (!ready) slowCard(u); }, window.MF_SLOW || 10000);
+  }
+  function frame(u) {
     var f = document.createElement('iframe');
     f.src = u; f.title = 'MoneyFlow'; f.allow = 'clipboard-read; clipboard-write; geolocation';
     document.body.appendChild(f);
-    setTimeout(function () { if (!ready) slowCard(u); }, window.MF_SLOW || 8000);
+    return f;
   }
   /* 앱이 뜨면(제목 줄 색을 보내오면) ready. 정해진 시간 안에 안 뜨면 '바로 열기'를 권한다. 바로 열기는 이번 한 번만 */
   var ready = false;
