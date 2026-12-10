@@ -1,63 +1,113 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bible</title>
-<!-- 설치한 앱의 제목 줄 색. 앱이 뜨기 전 기본값이고, 뜬 뒤에는 앱 테마를 따른다.
-     창 단추 색은 기기의 밝음·다크를 따르므로, 테마가 기기와 반대면 배경색 대신 포인트색을 쓴다 -->
-<meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1c1d21" media="(prefers-color-scheme: dark)">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>MoneyFlow</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#f3eee3">
 <style>
-  html, body { margin:0; height:100%; background:#fbfbfc; overscroll-behavior:none; } /* 당겨서 새로고침 막기 (앱 설정 > 앱 새로고침) */
-  /* 앱(Apps Script)을 화면 가득. 위 안내 줄은 다른 사이트 안에 띄우면 나오지 않는다 */
-  iframe { position:fixed; inset:0; width:100%; height:100%; border:0; }
-  .wait { position:fixed; inset:0; display:grid; place-items:center; font:15px/1.6 Pretendard, 'Malgun Gothic', system-ui, sans-serif; color:#7d8390; text-align:center; }
-  /* 앱이 안 뜰 때 앱 위 아래쪽에 띄우는 줄 */
-  .help { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); z-index:1; display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; background:#26221b; color:#faf7f0; font:14px/1.5 Pretendard, 'Malgun Gothic', system-ui, sans-serif; box-shadow:0 4px 16px rgba(0,0,0,.2); }
-  .help[hidden], .wait[hidden] { display:none; }
-  @media print { .wait, .help { display:none; } } /* 앱 뒤의 안내 글이 인쇄에 비치지 않게 */
-  .help span { flex:1; }
-  .help a { flex:none; padding:8px 14px; border-radius:8px; background:#a3182f; color:#fff; text-decoration:none; font-weight:600; }
-  @media (prefers-color-scheme: dark) { html, body { background:#1c1d21; } .wait { color:#8b919b; } }
+  html, body { margin: 0; height: 100%; background: #f3eee3; color: #2b2620; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  .ask { max-width: 420px; margin: 20vh auto 0; padding: 0 20px; font: 400 15px/1.6 'Malgun Gothic', system-ui, sans-serif; }
+  .ask b { font-size: 18px; font-weight: 600; }
+  .ask p { margin: 8px 0 12px; color: #5c5447; font-size: 13px; }
+  .ask input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; font: inherit; font-size: 16px; color: inherit; background: #fbf8f1; border: 1px solid #e3dac6; border-radius: 8px; }
+  .ask .note { min-height: 20px; margin: 8px 0 0; color: #a8382c; font-size: 13px; }
+  .toast { position: fixed; left: 12px; right: 12px; bottom: 16px; max-width: 420px; margin: 0 auto; padding: 12px 16px; font: 400 13px/1.5 'Malgun Gothic', system-ui, sans-serif; color: #fbf8f1; background: #2b2620; border-radius: 8px; }
+  html { scrollbar-width: thin; scrollbar-color: #d8cfba transparent; }
+  .slow { position: fixed; left: 12px; right: 12px; bottom: 16px; max-width: 420px; margin: 0 auto; padding: 18px 18px 14px; box-sizing: border-box; font: 400 14px/1.55 'Malgun Gothic', system-ui, sans-serif; color: #2b2620; background: #fbf8f1; border: 1px solid #e3dac6; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+  .slow b { font-size: 16px; font-weight: 600; }
+  .slow p { margin: 6px 0 14px; color: #5c5447; font-size: 13px; }
+  .slow .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .slow button { min-height: 44px; font: inherit; font-weight: 500; border-radius: 8px; color: #2b2620; background: #fbf8f1; border: 1px solid #e3dac6; }
+  .slow button.go { color: #fbf8f1; background: #2b2620; border: 0; }
+  .slow .note { margin: 10px 0 0; color: #8a8070; font-size: 12px; }
+  .ask button { width: 100%; min-height: 48px; margin-top: 12px; font: inherit; font-weight: 500; color: #fbf8f1; background: #2b2620; border: 0; border-radius: 8px; }
 </style>
 </head>
 <body>
-<div class="wait">불러오는 중</div>
-<div class="help" id="help" hidden><span>앱이 열리지 않으면 원래 주소로 엽니다.</span><a id="open" href="#">바로 열기</a></div>
-<iframe id="app" title="Bible" allow="clipboard-read; clipboard-write; fullscreen; autoplay; screen-wake-lock"></iframe>
 <script>
-  // 앱 주소: clasp deploy -i 로 바꾸는 배포 (주소가 바뀌지 않는다)
-  var APP = 'https://script.google.com/macros/s/AKfycbzlmPl6E7otrVEftgytuhRYe8jI7EdL-DNJtxNqPez9bNenIcxlfo0IjNKhFt0iRui6qQ/exec';
-  var frame = document.getElementById('app');
-  var open = document.getElementById('open');
-  var help = document.getElementById('help');
-  var ready = false;
-  // 제목 줄을 앱 테마에 맞춘다. 지난번 색을 기억해 두고 열자마자 칠한다
-  function paint(theme) {
-    var hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
-    if (!theme || !hex.test(theme.bg) || !hex.test(theme.accent)) return;
-    var metas = document.querySelectorAll('meta[name="theme-color"]'); // 순서: 기기가 밝을 때, 다크일 때
-    metas[0].content = theme.dark ? theme.accent : theme.bg;
-    metas[1].content = theme.dark ? theme.bg : theme.accent;
-    try { localStorage.setItem('bible-theme', JSON.stringify(theme)); } catch (e) { /* 이번만 */ }
+/* 이 페이지는 껍데기다. 앱 주소(/exec)는 코드에 없고 이 기기의 브라우저에만 저장한다. */
+(function () {
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js'); } catch (e) {}
+  var KEY = 'moneyflow:exec', COOKIE = 'mfexec';
+  function rd() {
+    var v = '';
+    try { v = localStorage.getItem(KEY) || ''; } catch (e) {}
+    if (!v) { var m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE + '=([^;]*)')); if (m) { try { v = decodeURIComponent(m[1]); } catch (e) {} } }
+    return v;
   }
-  try { paint(JSON.parse(localStorage.getItem('bible-theme'))); } catch (e) { /* 기본색 */ }
-  open.href = APP;
-  frame.src = APP;
-  // 앱이 뜨면 'bible-ready' 를 보낸다 (App.html 끝)
-  window.addEventListener('message', function (event) {
-    if (event.data === 'bible-ready') { ready = true; help.hidden = true; document.querySelector('.wait').hidden = true; }
-    if (event.data === 'bible-reload') location.reload(); // 앱 설정 > 앱 새로고침
-    if (event.data && event.data.bibleTheme) paint(event.data.bibleTheme);
+  function wr(v) {
+    try { localStorage.setItem(KEY, v); } catch (e) {}
+    try { document.cookie = COOKIE + '=' + encodeURIComponent(v) + '; max-age=31536000; path=/; SameSite=Lax; Secure'; } catch (e) {}
+    return rd() === v;
+  }
+  function clr() {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    try { document.cookie = COOKIE + '=; max-age=0; path=/'; } catch (e) {}
+  }
+  var OK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+  if (/[?&]reset/.test(location.search)) clr();
+  /* 기본은 iframe 으로 감싼다: 주소창이 이 페이지로 남고, 삽입하면 Apps Script 안내 배너가 안 보인다. ?m=2 는 앱 주소로 바로 이동 */
+  var direct = /[?&]m=2/.test(location.search);
+  function show(u) {
+    if (direct) { location.replace(u); return; }
+    var f = document.createElement('iframe');
+    f.src = u; f.title = 'MoneyFlow'; f.allow = 'clipboard-read; clipboard-write; geolocation';
+    document.body.appendChild(f);
+    setTimeout(function () { if (!ready) slowCard(u); }, window.MF_SLOW || 8000);
+  }
+  /* 앱이 뜨면(제목 줄 색을 보내오면) ready. 정해진 시간 안에 안 뜨면 '바로 열기'를 권한다. 바로 열기는 이번 한 번만 */
+  var ready = false;
+  function slowCard(u) {
+    if (document.getElementById('slow')) return;
+    var d = document.createElement('div'); d.id = 'slow'; d.className = 'slow'; d.setAttribute('role', 'status');
+    d.innerHTML = '<b>열리는 데 오래 걸려요</b><p>이 브라우저가 이 주소 안에서 구글 로그인을 막고 있을 수 있어요. 바로 열면 대부분 빨리 열립니다.</p><div class="two"><button type="button" id="slow-wait">기다리기</button><button type="button" class="go" id="slow-go">바로 열기</button></div><p class="note">바로 열면 맨 위에 구글 안내 줄이 함께 보입니다</p>';
+    document.body.appendChild(d);
+    document.getElementById('slow-wait').onclick = function () { d.remove(); };
+    document.getElementById('slow-go').onclick = function () { location.href = u; };
+  }
+  /* 앱이 보낸 제목 줄 색을 받아 적용하고 기억한다. 앱은 구글 iframe 안의 iframe 에서 돌아서, 구글 주소에서 온 메시지만 6자리 색 코드만 받는다 */
+  var BAR = 'moneyflow:bar', HEX = /^#[0-9a-f]{6}$/i;
+  var FROM_GOOGLE = /^https:\/\/([\w-]+\.)*(script\.google\.com|googleusercontent\.com)$/;
+  function bar(c) {
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = c;
+    document.documentElement.style.background = c;
+  }
+  try { var saved = localStorage.getItem(BAR); if (HEX.test(saved || '')) bar(saved); } catch (e) {}
+  window.addEventListener('message', function (e) {
+    /* 앱에서 '종료'를 눌렀는데 뒤로 갈 곳이 없으면(설치 앱) 창을 닫는다 */
+    if (FROM_GOOGLE.test(e.origin) && e.data && e.data.type === 'moneyflow:exit') { try { window.close(); } catch (x) {} return; }
+    if (!FROM_GOOGLE.test(e.origin) || !e.data || e.data.type !== 'moneyflow:bar' || !HEX.test(e.data.color || '')) return;
+    ready = true;
+    var sc = document.getElementById('slow'); if (sc) sc.remove();
+    bar(e.data.color);
+    try { localStorage.setItem(BAR, e.data.color); } catch (x) {}
   });
-  // 느리면 아래에 '바로 열기' 줄을, 그래도 안 뜨면 (로그인이 막힌 경우) 원래 주소로 넘긴다
-  setTimeout(function () { if (!ready) help.hidden = false; }, 8000);
-  setTimeout(function () { if (!ready) location.replace(APP); }, 20000);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  /* 알림은 기본 alert 대신 화면 아래에 잠깐 띄우는 안내 글 */
+  function toast(text) {
+    var t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 8000);
+  }
+  var url = rd();
+  if (url && OK.test(url)) { show(url); return; }
+  var d = document.createElement('div'); d.className = 'ask';
+  d.innerHTML = '<b>앱 주소를 한 번만 입력하세요</b><p>구글 웹 앱의 /exec 로 끝나는 주소입니다. 이 기기의 브라우저에만 저장됩니다.</p><input id="u" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"><div class="note" id="note" role="alert"></div><button id="b" type="button">저장하고 열기</button>';
+  document.body.appendChild(d);
+  document.getElementById('b').onclick = function () {
+    var v = document.getElementById('u').value.trim();
+    if (!OK.test(v)) { document.getElementById('note').textContent = '주소 형식이 맞지 않습니다. /exec 로 끝나는 전체 주소를 넣어 주세요.'; return; }
+    var ok = wr(v);
+    d.remove();
+    show(v);
+    if (!ok) toast('이 브라우저는 주소를 저장하지 못합니다(카카오톡 안, 시크릿 창, 저장 차단 등). 이번에는 열리지만 다음에 또 물어봅니다. 크롬에서 직접 열어 보세요.');
+  };
+})();
 </script>
 </body>
 </html>
