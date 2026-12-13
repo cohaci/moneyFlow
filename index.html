@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>MoneyFlow</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -10,6 +10,8 @@
 <meta name="theme-color" content="#f3eee3">
 <style>
   html, body { margin: 0; height: 100%; background: #f3eee3; color: #2b2620; }
+  html { touch-action: pan-x pan-y; overscroll-behavior: none; }
+  body { overscroll-behavior: none; }
   iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
   .ask { max-width: 420px; margin: 20vh auto 0; padding: 0 20px; font: 400 15px/1.6 'Malgun Gothic', system-ui, sans-serif; }
   .ask b { font-size: 18px; font-weight: 600; }
@@ -96,6 +98,8 @@
   window.addEventListener('message', function (e) {
     /* 앱에서 '종료'를 눌렀는데 뒤로 갈 곳이 없으면(설치 앱) 창을 닫는다 */
     if (FROM_GOOGLE.test(e.origin) && e.data && e.data.type === 'moneyflow:exit') { try { window.close(); } catch (x) {} return; }
+    /* 설정의 '새로고침': 받았다고 답하고 이 페이지를 다시 불러온다 */
+    if (FROM_GOOGLE.test(e.origin) && e.data && e.data.type === 'moneyflow:reload') { try { e.source.postMessage({ type: 'moneyflow:reloading' }, e.origin); } catch (x) {} setTimeout(function () { location.reload(); }, 50); return; }
     if (!FROM_GOOGLE.test(e.origin) || !e.data || e.data.type !== 'moneyflow:bar' || !HEX.test(e.data.color || '')) return;
     ready = true;
     var sc = document.getElementById('slow'); if (sc) sc.remove();
